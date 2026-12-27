@@ -1,7 +1,7 @@
 // PSB Arena server: गेम की फ़ाइलें देता है + online खेल का realtime data (कोई npm package नहीं चाहिए)
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const PORT=process.env.PORT||3000,ROOT=__dirname,DATA=path.join(ROOT,'data.json');
-const TOP=['online','users','req','invites','accepts','starts','left','matches','br','ping'],SAVE=['users','req'];
+const TOP=['online','users','req','invites','accepts','starts','left','matches','br','ping','guilds','queue'],SAVE=['users','req','guilds'];
 const PUBLIC=['index.html','style.css','firebase-config.js','netdb.js','game.js','sw.js','manifest.json','ranks.webp','icon-192.png','icon-512.png','music.mp3'];
 const TYPES={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',json:'application/json',webp:'image/webp',png:'image/png',mp3:'audio/mpeg'};
 let tree={};try{tree=JSON.parse(fs.readFileSync(DATA,'utf8'))}catch(_){}

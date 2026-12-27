@@ -152,7 +152,68 @@ html,body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none}
 #hud #hpb{left:36%;width:28%;bottom:1.5vh;height:3.4vh}#hpb b{font-size:2.6vh;line-height:3.4vh}
 #set .card{max-height:92vh;overflow:auto}#set .card,#set .card *{touch-action:pan-y}#set #edit,#set #exitb,#set #plb{position:static;margin:3px}
 
-#hud #punch{left:71%;top:52%;width:12vh;height:12vh}#hud #gloo{left:69%!important;top:69%!important}
+#hud #punch{left:71%;top:52%;width:12vh;height:12vh}#hud #gloo{left:69%;top:69%}
 #hud #nade{left:73%;top:86%;width:12vh;height:12vh}#hud #prone{left:82%;top:86%;width:12vh;height:12vh}#hud #skill{left:61%;top:78%;width:13vh;height:13vh;border:2px solid #b86bff;font-size:5vh}
 #emp{max-height:70vh;overflow:auto;display:grid;grid-template-columns:repeat(3,auto);background:#0008;border-radius:8px;z-index:6}#emp,#emp *{touch-action:pan-y}
 #items button{font-size:12px;text-shadow:0 1px 3px #000}#items{max-width:92vw!important}#shop{justify-content:flex-start!important;padding:8px}
+
+/* सेटिंग के अंदर emote */
+#setemo{display:flex;flex-wrap:wrap;justify-content:center;max-width:420px;margin:0 auto 6px;line-height:1.2}#setemo button{font-size:13px;padding:6px 10px}
+/* score board */
+#tb b{display:flex;flex-direction:column;align-items:center;line-height:1;min-width:12vh;padding:.4vh 10px}#tb b small{font-size:2.2vh;font-weight:700;margin-top:.3vh}
+#tb span{line-height:1.25;padding:.4vh 14px}#tb .tl{align-self:center}#tb i.kn{background:#e8a317}#tb i.out{background:#0006;opacity:.45}
+/* leaderboard */
+.lbr{display:flex;align-items:center;gap:8px;text-align:left;padding:3px 8px;border-bottom:1px solid #fff2;min-width:300px}.lbr b{width:34px}.lbr span:nth-of-type(2){flex:1}.lbr small{color:#ffd36b}.lbr.me{background:#3a2c10}
+#mdb .on{background:#1fb35a}
+.edit #sbtn{outline:3px dashed #ff6a1a}
+
+#cross{font-size:0;width:44px;height:44px;border-radius:50%;text-shadow:none;filter:drop-shadow(0 0 2px #000)}
+#cross::before{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid currentColor;-webkit-mask:conic-gradient(#0000 0 20deg,#000 20deg 70deg,#0000 70deg 110deg,#000 110deg 160deg,#0000 160deg 200deg,#000 200deg 250deg,#0000 250deg 290deg,#000 290deg 340deg,#0000 340deg);mask:conic-gradient(#0000 0 20deg,#000 20deg 70deg,#0000 70deg 110deg,#000 110deg 160deg,#0000 160deg 200deg,#000 200deg 250deg,#0000 250deg 290deg,#000 290deg 340deg,#0000 340deg)}
+#cross i{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:currentColor}
+#guns button span{display:block;font-size:5vh;height:8vh;line-height:8vh}
+.sidepick{margin:6px 0}.sidepick button{margin:2px 4px;padding:6px 14px;background:#2a3350}.sidepick button.on{background:#ff6a1a}
+#rup{position:fixed;inset:0;z-index:75;background:#000e;display:flex;align-items:center;justify-content:center;text-align:center;perspective:700px;color:#fff}
+#rup[hidden]{display:none}
+.rupbox{width:min(360px,80vw);max-height:96vh;overflow-y:auto;background:#141c33;border:2px solid #ff6a1a;border-radius:14px;padding:10px 16px}.rupbox h3{margin:0 0 4px;color:#ffc94a}#rupc{display:flex;flex-direction:column;align-items:center}#rupn{font-size:20px}
+#rupb .rb{width:34vh;height:34vh;max-width:150px;max-height:150px;display:block}
+.rupbar{height:14px;border-radius:7px;background:#fff3;overflow:hidden;margin-top:10px}.rupbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff6a1a,#ffd23f)}
+.rupbox p{margin:6px 0}.rupbox small{opacity:.6}
+
+/* दुकान: बाईं तरफ़ preview, दाईं तरफ़ सामान */
+#shop{background:transparent!important;flex-direction:row!important;justify-content:flex-end!important;align-items:stretch!important;padding:0!important;overflow:hidden!important;pointer-events:none}
+#shop[hidden]{display:none!important}
+#shopbox{pointer-events:auto;width:52%;display:flex;flex-direction:column;background:#141c2bf2;border-left:2px solid #d9a441;padding:6px}
+#shophead{display:flex;justify-content:space-between;align-items:center}#shophead button{margin:0;padding:4px 12px}
+#items{flex:1;min-height:0;overflow-y:auto;align-content:flex-start;max-width:none!important}
+#items .sec{width:100%}#items button.sel{outline:3px solid #6fe3ff}
+#buybar{display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:40px;border-top:1px solid #fff3;font-size:13px}#buybar button{margin:0;background:#d9920f;white-space:nowrap}#buybar button:disabled{opacity:.55}
+#lobby.shopping>*:not(#prev):not(.lamp){visibility:hidden}
+#lobby.shopping #prev{left:0;width:48%}
+#bigrank{position:absolute;left:60%;top:19%;width:16%;height:56%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;background:linear-gradient(#8a641455,#0000);border-top:3px solid #d9a441;color:#fff;cursor:pointer}
+#bigrank .rb{width:36vh;height:36vh;max-width:100%}
+#bigrank span em{font-style:normal;padding:1px 8px;border:1px solid #fff5;font-size:.8em}#bigrank span em.on{background:#d9920f}
+.adslot{display:flex;justify-content:center;line-height:0}.adslot iframe{border:0;max-width:100%}
+#adlobby{position:absolute;left:46%;top:2px;z-index:3}
+#rep{overflow-y:auto;justify-content:safe center}#rep>div.adslot{background:none;border:0;padding:0;margin-top:18px;flex:none}
+#spon{color:#ffd23f;font-size:13px}
+#guild{position:fixed;inset:0;z-index:52;display:flex;flex-direction:column;background:linear-gradient(#141a22,#232c38);color:#e8ecf2;padding:4px 8px;font-size:max(11px,3vh)}
+#guild[hidden],#gleave[hidden]{display:none}
+#guild button{margin:0;padding:4px 10px;font-size:inherit;border-radius:3px}
+#ghead{display:flex;align-items:center;gap:10px}#ghead b{flex:1;text-align:center;font-size:7vh;color:#f3cd7a;letter-spacing:2px}
+#gtabs{display:flex;justify-content:center;gap:4px;border-bottom:1px solid #fff3;margin:2px 0 6px}#gtabs button{background:none;color:#aab4c4;font-weight:700}#guild #gtabs button.on{color:#fff;background:#d9920f33;border:0;outline:0;border-bottom:3px solid #ffc94a}
+#gbody{flex:1;min-height:0;display:flex;gap:8px}#gbody,#gbody *{touch-action:pan-y}
+.gbox{background:#1c2530;border:1px solid #d9a44166;border-radius:4px;padding:6px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;width:34%}
+.gbox.glist{flex:1;width:auto}.gbox h4{margin:0;padding:2px 6px;border-left:3px solid #ffc94a;background:#ffffff12}
+.gbox input[type=text],.gbox input:not([type]){width:100%;box-sizing:border-box;margin:0;padding:4px}
+.gline{display:flex;align-items:center;justify-content:center;gap:8px}
+.grow{display:flex;align-items:center;gap:10px;background:#ffffff0d;border:1px solid #fff1;padding:4px 8px;margin-bottom:4px}
+.grow .gi{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.crest{font-style:normal;font-size:7vh}
+#guild .grow button,#guild .gmake{background:#d9920f;color:#1b1405;font-weight:700}#guild .grow button.blue{background:#2a8fd6;color:#fff}#guild .grow button.red{background:#b3261e;color:#fff}
+#gleave{align-self:flex-end;background:#b3261e;margin-top:4px!important}
+
+#ban{position:fixed;inset:0;z-index:90;background:#10141c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#ban[hidden]{display:none}
+#wait{z-index:12}
+.row2 .seen{display:block;font-size:.75em;opacity:.65}
+#adcode input{width:110px;padding:4px;margin:0 6px;touch-action:manipulation;user-select:text;-webkit-user-select:text}#adcode button{padding:4px 12px;margin:0}#adcode[hidden],#adoff[hidden],#spon[hidden]{display:none}
