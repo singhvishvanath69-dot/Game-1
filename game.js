@@ -42,7 +42,7 @@ function connect(){if(db||!S.in||!window.FB_OK||(window.NODE_WAIT&&!window.NODE_
 window.onFB=connect;setInterval(connect,3000);
 setTimeout(()=>{if(!window.FB_OK)$('net').textContent='🔴 Firebase load नहीं हुआ (internet/ad-blocker जाँचें)'},12000);
 function togglePlayers(){const a=$('side');if(a.classList.toggle('float'))document.body.appendChild(a);else $('lobby').appendChild(a);renderOnline()}
-function refresh(){$('sens').value=S.sens;$('sv').textContent=S.sens;$('invy').checked=S.inv;$('hdc').checked=!!S.hd;$('lite').checked=liteOn();$('mu').checked=!!S.mu;$('unl').checked=!!S.unl;$('dbtn').textContent='Bot: '+LV[S.diff];rankUI();mapUI();if(db)db.ref('users/'+uid).update({crp:S.crp||0,rp:S.rp||0,g:S.guild||''});{const q=S.ts||{k:0,m:0,h:0,n:0,d:0};$('stats').textContent='Kills '+q.k+' · Matches '+q.m+' · HS '+(q.n?Math.round(q.h*100/q.n):0)+'% · Damage '+q.d}$('pn').textContent=S.name;$('pl').textContent=$('pl2').textContent=level();$('cn').textContent=S.coins;$('pid').textContent=$('myid').textContent=S.id;$('pt').textContent='Playtime: '+Math.floor(S.min)+' min';shop();renderOnline()}
+function refresh(){noteBest();$('sens').value=S.sens;$('sv').textContent=S.sens;$('invy').checked=S.inv;$('hdc').checked=!!S.hd;$('lite').checked=liteOn();$('mu').checked=!!S.mu;$('unl').checked=!!S.unl;$('dbtn').textContent='Bot: '+LV[S.diff];rankUI();mapUI();if(db)db.ref('users/'+uid).update({crp:S.crp||0,rp:S.rp||0,best:bestPub(),g:S.guild||'',coins:S.coins});{const q=S.ts||{k:0,m:0,h:0,n:0,d:0};$('stats').textContent='Kills '+q.k+' · Matches '+q.m+' · HS '+(q.n?Math.round(q.h*100/q.n):0)+'% · Damage '+q.d}$('pn').textContent=S.name;$('pl').textContent=$('pl2').textContent=level();$('cn').textContent=S.coins;$('pid').textContent=$('myid').textContent=S.id;$('pt').textContent='Playtime: '+Math.floor(S.min)+' min';shop();renderOnline()}
 function upd(){save();refresh();paintPrev();if(db)db.ref('online/'+uid).update(LK())}
 const PARA=[['तिरंगा नारंगी',0,0xff9933],['हरा',300,0x138808],['नीला',500,0x1e6fd9],['Gold',900,0xf5b301]],SKINS=[['Default',0,0x4a4f57],['Red Dragon',500,0xb3261e],['Blue Ice',700,0x2a8fd6],['Golden',1200,0xd9a21b],['Neon Green',900,0x2ecc71]];
 function buy(own,key,i,name,cost,col,btn){S[own]=S[own]||[0];const has=S[own].includes(i);btn(name+(has?((S[key]||0)===i?' ✔':''):' Ⓟ'+cost),()=>{if(!has){if(S.coins<cost)return toast('Coins कम हैं');S.coins-=cost;S[own].push(i)}S[key]=i;upd()},(S[key]||0)===i,col)}
@@ -52,7 +52,7 @@ function presence(){['starts','accepts','invites','left'].forEach(k=>db.ref(k+'/
  db.ref('config/version').on('value',s=>{if(s.val()>3)$('upd').hidden=false});
  db.ref('.info/connected').on('value',s=>{linked=!!s.val();netUI();$('net').textContent=s.val()?'🟢 Online जुड़े हैं':'🔴 Online server से जुड़ रहे हैं...';if(!s.val())return;const r=db.ref('online/'+uid);r.onDisconnect().remove();r.set({name:S.name,lvl:level(),st:playing?'playing':'lobby',photo:S.photo||'',...LK()}).catch(dbe)});
  db.ref('left/'+uid).on('value',s=>{const v=s.val();if(!v)return;db.ref('left/'+uid).remove();if(playing&&v===mid){toast('दोस्त मैच से बाहर चला गया');toLobby()}});
- db.ref('users/'+uid).set({name:S.name,lvl:level(),t:Date.now(),last:Date.now(),min:Math.round(S.min),photo:S.photo||'',o:S.eq,rp:S.rp||0,crp:S.crp||0,g:S.guild||''});adminListen();
+ if(!S.born){S.born=Date.now();save()}db.ref('users/'+uid).set({born:S.born,best:bestPub(),coins:S.coins,name:S.name,lvl:level(),t:Date.now(),last:Date.now(),min:Math.round(S.min),photo:S.photo||'',o:S.eq,rp:S.rp||0,crp:S.crp||0,g:S.guild||''});adminListen();
  db.ref('online').on('value',s=>{const n=s.val()||{};if(seen)Object.keys(n).forEach(i=>{if(i!==uid&&!online[i]&&n[i].name)toast('🟢 '+n[i].name+' online आया')});seen=true;online=n;renderOnline()},dbe);
  db.ref('users').limitToLast(60).on('value',s=>{users=s.val()||{};renderOnline()},dbe);
  db.ref('invites/'+uid).on('value',s=>{const v=s.val();if(!v)return;db.ref('invites/'+uid).remove();$('ivn').textContent=v.name;$('inv').hidden=false;
@@ -66,8 +66,8 @@ function renderOnline(){if(party&&online[uid]&&!online[party.pid]){party=null;to
  const q=($('fid').value||'').toLowerCase(),all=[...new Set([...Object.keys(users),...Object.keys(online)])].filter(i=>i!==uid),ids=all.filter(i=>!q||i.toLowerCase().includes(q)||((online[i]||users[i]||{}).name||'').toLowerCase().includes(q));
  const on=all.filter(i=>online[i]).length;$('oc').textContent='Online: '+on+' | Offline: '+(all.length-on);
  ids.sort((a,b)=>(online[a]?0:2)+(S.friends.includes(a)?0:1)-(online[b]?0:2)-(S.friends.includes(b)?0:1));const l=$('ol');l.innerHTML='';
- ids.forEach(i=>{const u=online[i]||users[i]||{},d=document.createElement('div');d.className='row2';const av=ava(u.name,u.photo||(users[i]||{}).photo,u.o);if(online[i])av.className='av on';d.appendChild(av);
-  const t=document.createElement('div');t.className='nm';const n=document.createElement('b');n.textContent=(S.friends.includes(i)?'★':'')+(u.name||i);t.appendChild(n);const rk=document.createElement('span'),ri=rankIdx((users[i]||{}).rp||0);rk.className='urk';rk.innerHTML=badge(ri,'mini')+RANKS[ri][0];t.appendChild(rk);if(!online[i]){const ls=document.createElement('small');ls.className='seen';ls.textContent=seenText((users[i]||{}).last||(users[i]||{}).t);t.appendChild(ls)}
+ ids.forEach(i=>{const u=online[i]||users[i]||{},d=document.createElement('div');d.className='row2';const av=ava(u.name,u.photo||(users[i]||{}).photo,u.o);if(online[i])av.className='av on';av.onclick=()=>showProfile(i);d.appendChild(av);
+  const t=document.createElement('div');t.className='nm';const n=document.createElement('b');n.textContent=(S.friends.includes(i)?'★':'')+(u.name||i);n.onclick=()=>showProfile(i);t.appendChild(n);const rk=document.createElement('span'),ri=rankIdx((users[i]||{}).rp||0);rk.className='urk';rk.innerHTML=badge(ri,'mini')+RANKS[ri][0];t.appendChild(rk);if(!online[i]){const ls=document.createElement('small');ls.className='seen';ls.textContent=seenText((users[i]||{}).last||(users[i]||{}).t);t.appendChild(ls)}
   const p=document.createElement('button');p.textContent='➕';p.onclick=()=>sendReq(i);t.appendChild(p);d.appendChild(t);
   if(online[i]){const c=document.createElement('button');c.textContent='⚔\nChallenge';c.onclick=()=>invite(i);d.appendChild(c)}l.appendChild(d)})}
 let reqs={},sel='br';
@@ -250,7 +250,7 @@ function endRound(win){const gn=gen;roundOver=true;score[win?0:1]++;$('sc').text
    const won=score[0]>=5,rs=score.slice(),end=()=>{toLobby();showReport(won,rs)};if(won)boo(end);else setTimeout(()=>{if(gn===gen)end()},3000)}
   else newRound()},2000)}
 function leaveMatch(){if(db&&me.online)db.ref('left/'+oppId).set(mid).catch(dbe);toLobby()}
-function toLobby(){if(!playing)return;$('set').hidden=true;boo.stop=true;clearInterval(boo.id);$('boo').hidden=true;$('emp').hidden=true;if($('side').classList.contains('float'))togglePlayers();gen++;playing=false;if(STAT&&!STAT.saved){STAT.saved=1;const q=S.ts=S.ts||{k:0,m:0,h:0,n:0,d:0};q.m++;q.k+=br?br.kills:score[0];q.h+=STAT.a.h;q.n+=STAT.a.n;q.d+=STAT.a.d;save()}joy.x=joy.y=0;jumpHold=autoRun=false;firing=false;scoped=false;EDIT=false;$('hud').classList.remove('edit');$('rst').hidden=$('szp').hidden=true;$('sco').hidden=true;R.domElement.style.display='none';clearGloo();if(br)brCleanup();document.exitPointerLock?.();$('hud').hidden=true;$('gsel').hidden=true;$('lobby').hidden=false;adLobby();if(party&&party.tmp){party=null;renderParty()}
+function toLobby(){if(!playing)return;$('set').hidden=true;boo.stop=true;clearInterval(boo.id);$('boo').hidden=true;$('emp').hidden=true;if($('side').classList.contains('float'))togglePlayers();gen++;playing=false;if(STAT&&!STAT.saved){STAT.saved=1;const q=S.ts=S.ts||{k:0,m:0,h:0,n:0,d:0};q.m++;q.k+=br?br.kills:score[0];q.h+=STAT.a.h;q.n+=STAT.a.n;q.d+=STAT.a.d;save()}joy.x=joy.y=0;jumpHold=autoRun=false;firing=false;scoped=false;EDIT=false;$('hud').classList.remove('edit');$('szp').hidden=true;$('sco').hidden=true;R.domElement.style.display='none';clearGloo();if(br)brCleanup();document.exitPointerLock?.();$('hud').hidden=true;$('gsel').hidden=true;$('lobby').hidden=false;$('ebar').hidden=true;matchAd();endAd();adLobby(true);if(party&&party.tmp){party=null;renderParty()}
  if(db){db.ref('online/'+uid).update({st:'lobby'});if(me.online){db.ref(`matches/${mid}/${oppId}`).off();db.ref(`matches/${mid}/hits/${uid}`).off();db.ref(`matches/${mid}/gloo`).off();db.ref(`matches/${mid}/bhits`).off();db.ref(`matches/${mid}/bot`).off();db.ref(`matches/${mid}`).remove()}}refresh()}
 function exitApp(){document.exitFullscreen?.().catch(()=>{});window.close();$('bye').hidden=false}
 const liteOn=()=>!S.hd&&(S.lite!==undefined?S.lite:Math.min(innerWidth,innerHeight)<500||(navigator.deviceMemory||8)<=4);
@@ -265,12 +265,19 @@ function bake(){if(!sc||sc.userData.baked)return;sc.userData.baked=1;const G=new
   o.updateMatrixWorld(true);const k=m.type+m.color.getHex()+(m.map?m.map.uuid:'')+m.side+'|'+Math.floor(o.position.x/45)+','+Math.floor(o.position.z/45);let e=G.get(k);if(!e)G.set(k,e={m,p:[],n:[],u:[]});
   const q=g.index?g.toNonIndexed():g.clone();q.applyMatrix4(o.matrixWorld);for(const[a,t]of[['position','p'],['normal','n'],['uv','u']]){const s=q.attributes[a].array;for(let i=0;i<s.length;i++)e[t].push(s[i])}o.visible=false;o.traverse&&o.traverse(k=>k.matrixAutoUpdate=false)}  // मूल चीज़ें सिर्फ़ गोली/टक्कर के लिए
  for(const e of G.values()){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(e.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(e.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(e.u,2));const x=new THREE.Mesh(g,e.m);x.userData.dyn=1;x.castShadow=x.receiveShadow=!!S.hd;x.matrixAutoUpdate=false;sc.add(x)}}
-function applyLayout(){if(S.lay!==3){S.lay=3;S.pos={};S.sz={};save()}bgm();applyHD();const P=S.pos||{};Object.keys(P).forEach(i=>{const e=$(i);if(e){e.style.left=P[i][0];e.style.top=P[i][1];e.style.right=e.style.bottom='auto'}});Object.keys(S.sz||{}).forEach(i=>{const e=$(i);if(e)e.style.transform='scale('+S.sz[i]+')'})}
-function netUI(){const on=navigator.onLine!==false;$('nb').textContent=(on&&linked?'📶 Online '+(ping?ping+'ms':''):on?'📶 Server से जुड़ रहे हैं':'📵 Offline')+bat;$('nb').style.color=!on||!linked||ping>300?'#ff3b30':ping>150?'#ffd60a':'#ffffff'}
+function applyLayout(){if(S.lay!==3){S.lay=3;S.pos={};S.sz={};save()}bgm();applyHD();matchAd();const P=S.pos||{};Object.keys(P).forEach(i=>{const e=$(i);if(e){e.style.left=P[i][0];e.style.top=P[i][1];e.style.right=e.style.bottom='auto'}});Object.keys(S.sz||{}).forEach(i=>{const e=$(i);if(e)e.style.transform='scale('+S.sz[i]+')'});pickFix()}
+function pickFix(){const p=$('pick');if(S.pos&&S.pos.pick&&!(S.sz||{}).pick)p.style.transform='none'}
+let lostAt=0,pingBusy=false,pingFail=0;const pings=[];
+function netUI(){const on=navigator.onLine!==false;if(linked)lostAt=0;else if(!lostAt)lostAt=Date.now();$('nb').textContent=(on&&linked?'📶 Online '+(ping?ping+'ms':''):on?'📶 Server से जुड़ रहे हैं':'📵 Offline')+bat;
+ $('nb').style.color=!on?'#ff3b30':!linked?(Date.now()-lostAt>8000?'#ff3b30':'#ffd60a'):ping>900?'#ff3b30':ping>450?'#ffd60a':'#ffffff'}
+// server तक आने-जाने का समय; पिछले 3 में से बीच वाला, ताकि एक बार की देरी से लाल न हो
+function pingNow(){if(!db||!linked||pingBusy)return;pingBusy=true;const t=Date.now();let done=false;
+ const end=ok=>{if(done)return;done=true;clearTimeout(wd);pingBusy=false;if(ok){pingFail=0;pings.push(Date.now()-t);if(pings.length>3)pings.shift();ping=[...pings].sort((a,b)=>a-b)[pings.length>>1]}else if(++pingFail>=2){ping=999;pings.length=0}netUI()};
+ const wd=setTimeout(()=>end(false),6000);db.ref('ping/'+uid).set(t).then(()=>end(true),()=>end(true))} // rules मना करें तब भी जवाब server से ही आता है
 function goOffline(){linked=false;netUI();if(playing&&me.online){if(db)[oppId,'hits/'+uid,'gloo','bhits','bot'].forEach(k=>db.ref(`matches/${mid}/${k}`).off());me.online=false;team=false;tgt=null;mate.g.visible=false;party=null;toast('नेट चला गया: अब Bot के साथ Offline खेल जारी')}else if(!playing){party=null;renderParty();toast('Offline mode: Bot के साथ खेलें')}}
 addEventListener('offline',goOffline);addEventListener('online',netUI);
 navigator.getBattery?.().then(b=>{const u=()=>{bat='  🔋'+Math.round(b.level*100)+'%';netUI()};u();b.onlevelchange=u});
-setInterval(()=>{netUI();if(db&&linked){const t=Date.now();db.ref('ping/'+uid).set(t).then(()=>{ping=Date.now()-t;netUI()}).catch(()=>{ping=999;netUI()})}},3000);
+setInterval(()=>{netUI();pingNow()},3000);
 function fireworks(dur=3000){const c=$('fwc'),x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight,ps=[],t0=performance.now();c.style.display='block';let nx=0;
  (function f(){const t=performance.now()-t0;if(t>dur||boo.stop){c.style.display='none';return}
   if(t>nx){nx=t+230;const cx=W*(.15+rnd()*.7),cy=H*(.15+rnd()*.5),col='hsl('+(rnd()*360|0)+',100%,60%)';for(let i=0;i<45;i++){const a=rnd()*6.28,v=1+rnd()*5;ps.push({x:cx,y:cy,u:Math.cos(a)*v,v:Math.sin(a)*v,c:col,l:55})}sfx(250+rnd()*600,.45,.8)}
@@ -279,9 +286,8 @@ function fireworks(dur=3000){const c=$('fwc'),x=c.getContext('2d'),W=c.width=inn
 function boo(next){const gn=gen;let left=10;boo.stop=false;$('banner').textContent='';$('boo').hidden=false;$('boot').textContent=left+' s';fireworks(10000);
  const go=()=>{if(boo.stop)return;boo.stop=true;clearInterval(boo.id);$('boo').hidden=true;$('fwc').style.display='none';if(gn===gen)next()};
  clearInterval(boo.id);boo.id=setInterval(()=>{if(gn!==gen){boo.stop=true;clearInterval(boo.id);$('boo').hidden=true;return}$('boot').textContent=--left+' s';if(left<=0)go()},1000);$('boob').onclick=go}
-// result पर "लॉबी" दबाने पर ad, फिर अपने-आप लॉबी
-function toHome(){$('rep').hidden=true;if(noAds()||navigator.onLine===false)return;let left=5;$('inad').hidden=false;adBanner($('inadbox'));const tick=()=>$('inadt').textContent=left+' सेकंड में लॉबी';tick();
- clearInterval(toHome.id);toHome.id=setInterval(()=>{left--;tick();if(left<=0){clearInterval(toHome.id);$('inad').hidden=true;$('inadbox').innerHTML=''}},1000)}
+// result बंद करके लॉबी (ad मैच ख़त्म होते ही चल चुका होता है)
+function toHome(){$('rep').hidden=true}
 const homeBtn='<button id="repok">🏠 लॉबी पर लौटें</button>',repWire=()=>{$('rep').hidden=false;$('rep').onclick=e=>{if(e.target.id==='repok')toHome()}};
 function showReport(w,r){const a=STAT.a,b=STAT.b,row=(n,x,y)=>'<tr><td>'+n+'</td><td>'+x+'</td><td>'+y+'</td></tr>';
  $('rep').innerHTML='<div><h2>'+(w?'🏆 VICTORY':'DEFEAT')+'</h2><table>'+row('','आप','सामने वाला')+row('Round जीते',r[0],r[1])+row('Damage दिया',a.d,b.d)+row('कितनी बार मारा',a.n,b.n)+row('Headshot',a.h,b.h)+'</table>'+homeBtn+'</div>';repWire()}
@@ -306,7 +312,7 @@ function topUI(){const time=$('zn').textContent.match(/\d+:\d\d/),kills=br?(br.c
  const side=(x,c)=>'<b class="'+c+'">'+String(x[1]).padStart(2,'0')+'<small>'+x[0]+'</small></b>';
  $('tb').innerHTML='<div class="tl">'+chips(A,'bl')+'</div>'+side(L,'bl')+'<span>'+(time?time[0]:'--:--')+'<small>'+mode+'</small></span>'+side(R,'rd')+'<div class="tl">'+chips(B,'rd')+'</div>'+(br&&br.cs?'<em>☠ '+kills+'</em>':'');
  const pics=gunPics();$('guns').querySelectorAll?.('button').forEach(x=>{const i=+x.dataset.g;x.innerHTML=(i===FIST?'<span>👊</span>':'<img src="'+pics[i]+'">')+'<small>'+GUNS[i].n+(GUNS[i].melee?'':' '+ammoText(i)+(i===me.gun&&me.reload>0?' ⟳':''))+'</small>'})}
-function updHud(){if(performance.now()<hudT)return;hudT=performance.now()+150;topUI();{const c=$('hpb').children,hp=Math.max(0,Math.ceil(me.hp));if(c[0]){c[0].style.width=hp/2+'%';c[1].textContent='HP '+hp+' / 200'}}const G=GUNS[me.gun],inf=v=>v>99?'∞':v;$('kit').textContent='✚ '+inf(me.med)+'   🧊 '+inf(me.glc)+'   🔫 '+me.guns.filter(i=>i!==FIST).map(i=>GUNS[i].n).join(' | ');$('abar').firstChild&&($('abar').firstChild.style.width=(me.reload>0?100*(1-me.reload/1.3):100*me.ammo[me.gun]/G.m)+'%');$('hp').style.width=Math.max(0,me.hp/2)+'%';$('ohp').style.width=Math.max(0,opp.hp/2)+'%';$('mc').textContent=inf(me.med);$('smc').textContent=inf(me.smed);$('gc').textContent=inf(me.glc);
+function updHud(){if(performance.now()<hudT)return;hudT=performance.now()+150;topUI();fitAd();{const c=$('hpb').children,hp=Math.max(0,Math.ceil(me.hp));if(c[0]){c[0].style.width=hp/2+'%';c[1].textContent='HP '+hp+' / 200'}}const G=GUNS[me.gun],inf=v=>v>99?'∞':v;$('kit').textContent='✚ '+inf(me.med)+'   🧊 '+inf(me.glc)+'   🔫 '+me.guns.filter(i=>i!==FIST).map(i=>GUNS[i].n).join(' | ');$('abar').firstChild&&($('abar').firstChild.style.width=(me.reload>0?100*(1-me.reload/1.3):100*me.ammo[me.gun]/G.m)+'%');$('hp').style.width=Math.max(0,me.hp/2)+'%';$('ohp').style.width=Math.max(0,opp.hp/2)+'%';$('mc').textContent=inf(me.med);$('smc').textContent=inf(me.smed);$('gc').textContent=inf(me.glc);
  $('ammo').textContent=me.reload>0?'Reloading...':G.melee?G.n:finite()?G.n+' '+ammoText(me.gun)+' (कुल '+(me.ammo[me.gun]+me.res[me.gun])+')':G.n+' '+ammoText(me.gun);[...$('guns').children].forEach(b=>b.classList.toggle('on',+b.dataset.g===me.gun))}
 
 // ---------- Combat ----------
@@ -454,7 +460,7 @@ const rankName=()=>RANKS[rankIdx()][0];
 const badge=(i,cls='')=>{const k=i<25?i:25+((i-25)/4|0);return '<i class="rb '+cls+'" style="background-position:'+(k%6)*20+'% '+((k/6)|0)*20+'%"></i>'};
 // Rank बढ़ने पर: डंडी भरती है, फिर पुराना badge पलटकर नया आता है
 let rupGen=0;
-async function rankAnim(from,to,cs){if(!(to>from))return;const id=++rupGen,el=$('rup'),ic=$('rupb'),bar=$('rupf'),card=$('rupc'),wait=ms=>new Promise(k=>setTimeout(k,ms));let i=rankIdx(from);const end=rankIdx(to);
+async function rankAnim(from,to,cs){if(!(to>from))return;const id=++rupGen,el=$('rup'),ic=$('rupb'),bar=$('rupf'),card=$('rupc'),wait=ms=>new Promise(k=>setTimeout(k,ms));rankGift(cs,from,to);while(!$('inad').hidden)await wait(300);if(id!==rupGen)return;let i=rankIdx(from);const end=rankIdx(to);
  const frac=(p,k)=>{const n=RANKS[k+1];return n?Math.max(0,Math.min(100,(p-RANKS[k][1])*100/(n[1]-RANKS[k][1]))):100};
  const set=(w,anim)=>{bar.style.transition=anim?'width 1.1s ease-out':'none';bar.style.width=w+'%';bar.offsetWidth};
  const show=k=>{ic.innerHTML=badge(k,'big');$('rupn').textContent=RANKS[k][0]};
@@ -541,7 +547,7 @@ function setGuns(a){me.guns=a;const gb=$('guns');gb.innerHTML='';a.forEach(i=>{c
 function takeLoot(){br.near=null;for(const l of br.loot){if(!l.m.visible||Math.abs(me.y+.3-l.m.position.y)>1.5||Math.hypot(me.pos.x-l.m.position.x,me.pos.z-l.m.position.z)>1.4)continue;if(l.t===0){br.near=l;continue}l.m.visible=false;sfx(900,.12,.4);
   if(0){}
   else if(l.t===1){me.glc+=2;toast('🧊 Gloo +2')}else if(l.t===2){me.med++;toast('➕ Medkit +1')}else{if(finite()){giveAmmo(2);toast('🔸 गोलियाँ मिलीं')}else{me.ammo=GUNS.map(x=>x.m);toast('🔸 गोलियाँ भर गईं')}hudT=0}}
- const n=br.near;$('pick').hidden=!n;if(n)$('pick').textContent='🔫 '+GUNS[n.g].n+' लें'+(me.guns.filter(i=>i<NG).length>1?' (छोड़ें: '+GUNS[me.guns.filter(i=>i<NG).includes(me.gun)?me.gun:me.guns[0]].n+')':'')}
+ const n=EDIT?null:br.near;if(!EDIT)$('pick').hidden=!n;if(n)$('pick').textContent='🔫 '+GUNS[n.g].n+' लें'+(me.guns.filter(i=>i<NG).length>1?' (छोड़ें: '+GUNS[me.guns.filter(i=>i<NG).includes(me.gun)?me.gun:me.guns[0]].n+')':'')}
 // ---------- Santa की गाड़ी से drop + parachute ----------
 function startDrop(){const g=new THREE.Group(),A=(geo,c,x,y,z)=>{const o=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:c}));o.position.set(x,y,z);g.add(o);return o},B=(w,hh,d,c,x,y,z)=>A(new THREE.BoxGeometry(w,hh,d),c,x,y,z);
  B(4,1.2,7,0xc62828,0,0,0);[-2,2].forEach(k=>B(.25,.25,8,0xffc107,k,-1,0));A(new THREE.SphereGeometry(.7,12,10),0xc62828,0,1.3,2);A(new THREE.SphereGeometry(.45,10,8),0xffffff,0,2.1,2);[-1.2,1.2].forEach(k=>{B(.9,1,2,0x8d5a33,k,0,7);B(.5,.9,.5,0x8d5a33,k,.9,8)});
@@ -720,11 +726,11 @@ function radar(now){if(now<radT)return;radT=now+200;const c=$('radar'),x=c.getCo
  for(const e of br?Object.values(br.ents):[]){if(e.dead)continue;const d=Math.hypot(e.pos.x-me.pos.x,e.pos.z-me.pos.z);if(!foe(e))P(e.pos,e.knock?'#ffb300':'#3f6');else if(sk(6)||d<30||now-e.last<2000)P(e.pos,'#ff2b2b',4)}
  if(!br&&!opp.dead)P(opp.pos,'#ff2b2b',4);
  x.save();x.translate(60,60);x.rotate(-yaw);x.fillStyle='#fff';x.beginPath();x.moveTo(0,-8);x.lineTo(5,6);x.lineTo(-5,6);x.fill();x.restore()}
-function pickGun(){const l=br&&br.near;if(!l)return;const a=me.guns.filter(i=>i<NG);if(!a.includes(l.g)){if(a.length<2)a.push(l.g);else a[Math.max(0,a.indexOf(me.gun))]=l.g;setGuns([...a,sideGun(),FIST])}me.gun=l.g;me.ammo[l.g]=GUNS[l.g].m;me.reload=0;if(finite())me.res[l.g]=(me.res[l.g]||0)+GUNS[l.g].m*3;hudT=0;l.m.visible=false;br.near=null;$('pick').hidden=true;sfx(900,.12,.4)}
+function pickGun(){const l=br&&br.near;if(!l||EDIT)return;const a=me.guns.filter(i=>i<NG);if(!a.includes(l.g)){if(a.length<2)a.push(l.g);else a[Math.max(0,a.indexOf(me.gun))]=l.g;setGuns([...a,sideGun(),FIST])}me.gun=l.g;me.ammo[l.g]=GUNS[l.g].m;me.reload=0;if(finite())me.res[l.g]=(me.res[l.g]||0)+GUNS[l.g].m*3;hudT=0;l.m.visible=false;br.near=null;$('pick').hidden=true;sfx(900,.12,.4)}
 function bindInput(){const tap=(id,f)=>$(id).addEventListener('pointerdown',e=>{if(EDIT)return;e.preventDefault();f()});
  addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Digit1')sw(me.guns[0]);if(e.code==='Digit2')sw(me.guns[1]);if(e.code==='Digit3')sw(me.guns[2]);if(e.code==='Digit4')sw(me.guns[3]);if(e.code==='KeyH')useMed(me);if(e.code==='KeyM')superMed(me);if(e.code==='KeyR'&&(!finite()||me.res[me.gun]>0))me.reload=1.3;if(e.code==='KeyG')gloo(me);if(e.code==='KeyZ')toggleScope();if(e.code==='Space')jumpReq=true;if(e.code==='KeyC')$('crouch').dispatchEvent(new Event('pointerdown'));if(e.code==='ShiftLeft')$('run').dispatchEvent(new Event('pointerdown'))});
  addEventListener('keyup',e=>keys[e.code]=0);
- addEventListener('click',()=>{if(playing&&matchMedia('(pointer:fine)').matches)R.domElement.requestPointerLock?.()});
+ addEventListener('click',()=>{if(playing&&!EDIT&&matchMedia('(pointer:fine)').matches)R.domElement.requestPointerLock?.()});
  addEventListener('mousemove',e=>{if(document.pointerLockElement){const k=sens();yaw-=e.movementX*.0025*k;pitch=clampP(pitch-e.movementY*.0025*k*(S.inv?-1:1))}});
  addEventListener('mousedown',e=>{if(!document.pointerLockElement)return;if(e.button===2)toggleScope();else{firing=true;shoot()}});addEventListener('mouseup',()=>firing=false);addEventListener('contextmenu',e=>e.preventDefault());
  const turn=(t,px,py)=>{const k=sens()*1.3;yaw-=(t.clientX-px)*.006*k;pitch=clampP(pitch-(t.clientY-py)*.006*k*(S.inv?-1:1))};
@@ -742,11 +748,15 @@ function bindInput(){const tap=(id,f)=>$(id).addEventListener('pointerdown',e=>{
  lk.addEventListener('touchstart',e=>{const t=e.changedTouches[0];lid=t.identifier;lx=l0=t.clientX;ly=t.clientY;lt0=Date.now()},{passive:true});
  lk.addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(t.identifier===lid){if(Math.abs(t.clientX-lx)+Math.abs(t.clientY-ly)<2)return;turn(t,lx,ly);lx=t.clientX;ly=t.clientY}},{passive:true});
  lk.addEventListener('touchend',e=>{for(const t of e.changedTouches)if(t.identifier===lid){lid=null;if(scoped&&Date.now()-lt0<220&&Math.abs(t.clientX-l0)<12)toggleScope()}}); // scope पर टैप = scope हटे
- const DR=['joy','emote','fire','jump','crouch','run','med','smed','gloo','scope','sbtn','guns','nade','prone','skill'];let drag=null,selId=null;$('szr').oninput=e=>{if(!selId)return;S.sz=S.sz||{};S.sz[selId]=e.target.value/100;$(selId).style.transform='scale('+S.sz[selId]+')';save()};
- $('edit').onclick=()=>{$('set').hidden=true;EDIT=!EDIT;$('hud').classList.toggle('edit',EDIT);$('rst').hidden=$('szp').hidden=!EDIT;toast(EDIT?'बटन को खींचकर कहीं भी रखें, फिर ⚙ दबाएँ':'Layout सेव हो गया')};
- $('rst').onclick=()=>{S.pos={};S.sz={};save();DR.forEach(i=>{const e=$(i);e.style.left=e.style.top=e.style.right=e.style.bottom=e.style.transform=''})};
+ const DR=['joy','emote','fire','jump','crouch','run','med','smed','gloo','scope','sbtn','guns','nade','prone','skill','pick'];let drag=null,selId=null;$('szr').oninput=e=>{if(!selId)return;S.sz=S.sz||{};S.sz[selId]=e.target.value/100;$(selId).style.transform='scale('+S.sz[selId]+')';save()};
+ const paint=()=>{DR.forEach(i=>{const e=$(i);e.style.left=e.style.top=e.style.right=e.style.bottom=e.style.transform=''});for(const[i,p]of Object.entries(S.pos||{})){const e=$(i);if(e){e.style.left=p[0];e.style.top=p[1];e.style.right=e.style.bottom='auto'}}for(const[i,z]of Object.entries(S.sz||{})){const e=$(i);if(e)e.style.transform='scale('+z+')'}pickFix()};
+ let snap='';
+ const endEdit=ok=>{if(!EDIT)return;if(!ok){const o=JSON.parse(snap);S.pos=o.pos;S.sz=o.sz;paint()}save();EDIT=false;drag=selId=null;$('hud').classList.remove('edit');$('ebar').hidden=$('szp').hidden=true;$('pick').hidden=true;toast(ok?'Layout सेव हो गया ✔':'बदलाव रद्द')};
+ $('edit').onclick=()=>{$('set').hidden=true;if(EDIT)return endEdit(true);snap=JSON.stringify({pos:S.pos||{},sz:S.sz||{}});EDIT=true;firing=false;document.exitPointerLock?.();$('hud').classList.add('edit');$('ebar').hidden=$('szp').hidden=false;$('pick').textContent='🔫 बंदूक लें / बदलें';$('pick').hidden=false;$('szn').textContent='बटन छुएँ';toast('बटन खींचकर रखें, फिर ✔ Save')};
+ $('esave').onclick=()=>endEdit(true);$('ecancel').onclick=()=>endEdit(false);
+ $('rst').onclick=()=>{S.pos={};S.sz={};paint()};
  DR.forEach(i=>$(i).addEventListener('pointerdown',e=>{if(!EDIT)return;e.preventDefault();e.stopImmediatePropagation();drag=$(i);selId=i;$('szn').textContent=i;$('szr').value=Math.round(((S.sz||{})[i]||1)*100)},true));
- addEventListener('pointermove',e=>{if(!drag)return;const w=drag.offsetWidth,hh=drag.offsetHeight;drag.style.left=Math.max(0,Math.min(innerWidth-w,e.clientX-w/2))+'px';drag.style.top=Math.max(0,Math.min(innerHeight-hh,e.clientY-hh/2))+'px';drag.style.right=drag.style.bottom='auto'});
+ addEventListener('pointermove',e=>{if(!drag)return;const w=drag.offsetWidth,hh=drag.offsetHeight;drag.style.left=Math.max(0,Math.min(innerWidth-w,e.clientX-w/2))+'px';drag.style.top=Math.max(0,Math.min(innerHeight-hh,e.clientY-hh/2))+'px';drag.style.right=drag.style.bottom='auto';if(drag.id==='pick'&&!(S.sz||{}).pick)drag.style.transform='none'});
  addEventListener('pointerup',()=>{if(drag){S.pos=S.pos||{};S.pos[drag.id]=[drag.style.left,drag.style.top];save();drag=null}});
  $('exitb').onclick=()=>{if(EDIT)return;if(exitT>Date.now())return leaveMatch();exitT=Date.now()+2000;toast('मैच छोड़ने के लिए ✖ फिर दबाएँ')}}
 
@@ -838,18 +848,29 @@ function bigRank(){const cs=S.showRank==='cs',p=(cs?S.crp:S.rp)||0,i=rankIdx(p);
 function flipRank(){S.showRank=S.showRank==='cs'?'br':'cs';save();bigRank()}
 // ===== ADS (Adsterra) =====
 // गेम की website Adsterra में "Add website" करके नए codes लें और यहाँ बदलें (अभी teacher app वाले हैं)
-const AD={banner:'bb590076f5633ff07d0ff33fe5b3ae4b',host:'https://bauval.org/22/',smartlink:'https://araplhn.org/4/acb43fd8720e1a807ea43ae0d7f3ee5d',
+const AD={banner:'bb590076f5633ff07d0ff33fe5b3ae4b',big:'4754dd1a282721a1979ab9139c7a35da',host:'https://bauval.org/22/',smartlink:'https://araplhn.org/4/acb43fd8720e1a807ea43ae0d7f3ee5d',
  sameOrigin:true}; // false करने पर ad code गेम के data से दूर रहता है, पर तब Adsterra के ad अक्सर खाली रहते हैं
 const noAds=()=>!!(S.noAds||S.admNoAds);
-function adBanner(box){if(!box||noAds()||navigator.onLine===false)return;box.innerHTML='';const f=document.createElement('iframe');
+function adBanner(box,key=AD.banner,w=320,h=50){if(!box||noAds()||navigator.onLine===false)return;box.innerHTML='';const f=document.createElement('iframe');
  f.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms'+(AD.sameOrigin?' allow-same-origin':''));
- f.width=320;f.height=50;f.scrolling='no';f.title='Advertisement';
- f.srcdoc='<html><body style="margin:0;overflow:hidden"><script>atOptions='+JSON.stringify({key:AD.banner,format:'iframe',height:50,width:320,params:{}})+';<\/script><script data-cfasync="false" src="'+AD.host+AD.banner+'"><\/script></body></html>';box.appendChild(f)}
-const adLobby=()=>{const b=$('adlobby');if(b&&!b.firstChild)adBanner(b)};
+ f.width=w;f.height=h;f.scrolling='no';f.title='Advertisement';
+ f.srcdoc='<html><body style="margin:0;overflow:hidden"><script>atOptions='+JSON.stringify({key,format:'iframe',height:h,width:w,params:{}})+';<\/script><script data-cfasync="false" src="'+AD.host+key+'"><\/script></body></html>';box.appendChild(f);return f}
+const adLobby=(fresh)=>{const b=$('adlobby');if(b&&(fresh||!b.firstChild))adBanner(b)};
+// मैच ख़त्म होते ही फुल स्क्रीन ad (728x90), दिखने के 3 सेकंड बाद अपने-आप बंद
+function endAd(){if(noAds()||navigator.onLine===false)return;const box=$('inadbox'),el=$('inad');let left=3,started=false;el.hidden=false;clearInterval(endAd.id);clearTimeout(endAd.wait);
+ const k=Math.min(1,(innerWidth-8)/728);box.style.width=728*k+'px';box.style.height=90*k+'px';
+ const f=adBanner(box,AD.big,728,90);f.style.transform='scale('+k+')';f.style.transformOrigin='top left';f.style.maxWidth='none';
+ const tick=()=>$('inadt').textContent=left+' सेकंड में बंद होगा';tick();
+ const start=()=>{if(started||f.parentNode!==box)return;started=true;clearTimeout(endAd.wait);endAd.id=setInterval(()=>{left--;tick();if(left<=0){clearInterval(endAd.id);el.hidden=true;box.innerHTML='';adLobby(true)}},1000)};
+ f.onload=start;endAd.wait=setTimeout(start,3000)} // ad धीरे आए तो भी ज़्यादा से ज़्यादा 3 सेकंड इंतज़ार
+// मैच के दौरान ऊपर बैनर (सेटिंग से चालू): score/timer उसके बगल में रहता है
+function matchAd(){const on=playing&&!!S.madS&&!noAds()&&navigator.onLine!==false,b=$('madb');$('hud').classList.toggle('ad',on);b.hidden=!on;if(!on){$('madbox').innerHTML='';$('tb').style.transform='';return}if(!$('madbox').firstChild)adBanner($('madbox'));fitAd()}
+function fitAd(){if(!$('hud').classList.contains('ad'))return;const W=$('hud').clientWidth||innerWidth,H=$('hud').clientHeight||innerHeight,x=H*.39+4,avail=W*.805-x-8,tw=$('tb').offsetWidth||260,k=Math.max(.55,Math.min(1,avail/(328+tw)));
+ $('madb').style.left=x+'px';$('madb').style.transform='scale('+k+')';$('tb').style.transform='scale('+k+')';$('tb').style.left=(x+328*k+4)+'px'}
 const adOff=()=>{$('adlobby').innerHTML='';document.querySelectorAll('.adres').forEach(x=>x.remove())};
 function adResult(){const r=$('rep');r.querySelector('.adres')?.remove();const d=document.createElement('div');d.className='adslot adres';r.appendChild(d);adBanner(d)}
 // कोड डालकर इस खिलाड़ी के ads हमेशा के लिए बंद
-function adUI(){const off=noAds();$('spon').hidden=off;$('adcode').hidden=off;$('adoff').hidden=!off;$('adc').value=''}
+function adUI(){const off=noAds();$('madl').hidden=off;$('madc').checked=!!S.madS;$('spon').hidden=off;$('adcode').hidden=off;$('adoff').hidden=!off;$('adc').value=''}
 function adBack(){S.noAds=false;save();adUI();if(!noAds()&&!playing)adLobby();toast(noAds()?'Admin ने ads बंद रखे हैं':'Ads चालू हो गए')}
 function adCode(){const v=$('adc').value.trim();if([...v].reduce((a,ch)=>(a*31+ch.charCodeAt(0))|0,7)!==-898174329){$('adc').value='';return toast('गलत कोड')}S.noAds=true;save();adOff();adUI();toast('Ads बंद हो गए ✔')}
 if(noAds())$('spon').hidden=true;
@@ -1047,16 +1068,59 @@ const startWH=()=>findMatch('wh',o=>{const m=uid+'_'+o.id+'_'+Date.now();db.ref(
 const startCS=map=>findMatch('cs',o=>{party={role:'host',pid:o.id,pname:o.n,tmp:true};beginCS(map)},()=>beginCS(map));
 // ===== Admin के आदेश (ban, delete, rank/level, season) =====
 let banned=false,admOn=false;
-function applyAdmin(a){a=a||{};
+// Admin का तोहफ़ा / coins: हर आदेश सिर्फ़ एक बार लागू होता है
+const GIFT={o:['own','eq',()=>OUT.map(x=>x[2]),'कपड़े'],p:['pown','pn',()=>PNAMES,'पैंट'],g:['gown','gc',()=>GNAMES,'Gloo Skin'],h:['chars','ch',()=>CHARS.map(x=>x&&x[0]),'Character'],a:['pcs','pc',()=>PARA.map(x=>x[0]),'Parachute'],e:['emo',null,()=>EMOTES.map(x=>x[0]),'Emote'],s:['gss','gs',()=>SKINS.map(x=>x[0]),'Gun Skin']};
+function applyGift(x){if(x.t==='coins'){const n=Math.round(+x.n)||0,old=S.coins;S.coins=Math.max(0,old+n);const d=S.coins-old;return d?(d>0?'💰 +'+d+' coins मिले':'💰 '+(-d)+' coins घटाए गए'):''}
+ const G=GIFT[x.cat];if(!G)return'';const[own,eq,names,label]=G,i=x.i,name=names()[i];if(!Number.isInteger(i)||!name)return'';S[own]=S[own]||(x.cat==='h'||x.cat==='e'?[]:[0]);
+ if(x.t==='item'){const tm=(S.temp||[]).some(k=>k.cat===x.cat&&k.i===i);if(tm)S.temp=S.temp.filter(k=>!(k.cat===x.cat&&k.i===i));else if(S[own].includes(i))return'';if(tm)return'🎁 '+label+': '+name+' अब हमेशा के लिए आपका';S[own].push(i);return'🎁 '+label+': '+name+' मिला'}
+ if(x.t==='take'&&S[own].includes(i)&&(i>0||x.cat==='e')){S[own]=S[own].filter(k=>k!==i);if(eq&&S[eq]===i)S[eq]=0;return label+': '+name+' वापस लिया गया'}return''}
+function applyGifts(all){const done=S.got=S.got||{};let n=0;
+ for(const k of Object.keys(all||{}).sort()){const x=all[k];if(done[k]||!x)continue;done[k]=1;n++;const t=applyGift(x);if(t)(S.gmsg=S.gmsg||[]).push(t+(x.m?' — “'+String(x.m).slice(0,80)+'”':''))}
+ if(!n)return;save();upd();if(!$('shop').hidden)shop();showGift()}
+function showGift(){if(playing||!S.gmsg||!S.gmsg.length||!$('gift').hidden||!$('inad').hidden||!$('rep').hidden||!$('rup').hidden||!$('sea').hidden)return;const L=$('giftl');L.textContent='';S.gmsg.slice(-8).forEach(t=>{const p=document.createElement('p');p.textContent=t;L.appendChild(p)});$('gift').hidden=false;sfx(900,.4,.5)}
+function giftOk(){S.gmsg=[];save();$('gift').hidden=true}
+setInterval(showGift,2000);
+function applyAdmin(a){a=a||{};applyGifts(a.gift);
  if(!!a.noads!==!!S.admNoAds){S.admNoAds=!!a.noads;save();adUI();if(noAds())adOff();else if(!playing)adLobby()}
 banned=!!a.ban;$('ban').hidden=!banned;if(banned){mmStop&&mmStop();if(playing)toLobby()}
  if(a.del&&a.del>(S.delTs||0)){banned=true;db.ref('users/'+uid).remove().catch(dbe);db.ref('online/'+uid).remove().catch(dbe);localStorage.removeItem('psb');return location.reload()}
  const s=a.set;if(s&&s.ts>(S.admTs||0)){if(typeof s.rp==='number')S.rp=Math.max(0,s.rp);if(typeof s.crp==='number')S.crp=Math.max(0,s.crp);if(typeof s.min==='number')S.min=Math.max(0,s.min);S.admTs=s.ts;save();refresh();toast('Admin ने आपका rank/level बदला है')}}
 function applySeason(v){if(!v)return;let changed=false;for(const[k,pts,at]of[['br','rp','sbr'],['cs','crp','scs']]){const s=v[k];if(!s||!(s.n>(S[at]||1)))continue;
-   S[pts]=Math.floor((S[pts]||0)*Math.min(100,Math.max(0,s.keep??50))/100);S[at]=s.n;changed=true;toast('⭐ नया '+(k==='br'?'B.R.':'C.S.')+' Season '+s.n)}
+   const old=S[pts]||0,on=S[at]||1;noteBest();S[pts]=Math.floor(old*Math.min(100,Math.max(0,s.keep??50))/100);S[at]=s.n;changed=true;if(old>0||(S.ts&&S.ts.m>0))(S.seas=S.seas||[]).push({k,from:old,to:S[pts],o:on,n:s.n})}
  if(changed){save();refresh()}}
+// नया सीज़न: पहले पुरानी rank, 2 सेकंड बाद पलट कर नई
+let seaT=0;
+function showSeason(){const q=S.seas&&S.seas[0];if(!q||playing||!S.in||!$('sea').hidden||!$('inad').hidden||!$('rep').hidden||!$('rup').hidden||!$('unbox').hidden)return;
+ const nm=q.k==='br'?'B.R.':'C.S.',card=$('seac'),face=(p,n)=>{const i=rankIdx(p);$('seab').innerHTML=badge(i,'big');$('sear').textContent=nm+' '+RANKS[i][0]+' · '+p+' RP';$('sean').textContent=nm+' Season '+n};
+ $('seah').textContent='🏁 '+nm+' Season '+q.o+' ख़त्म';face(q.from,q.o);card.style.transition='none';card.style.transform='none';$('sea').hidden=false;sfx(600,.4,.4);
+ clearTimeout(seaT);seaT=setTimeout(()=>{card.style.transition='transform .4s ease-in';card.style.transform='rotateY(90deg)';seaT=setTimeout(()=>{face(q.to,q.n);$('seah').textContent='⭐ नया '+nm+' Season '+q.n;card.style.transition='none';card.style.transform='rotateY(-90deg)';card.offsetWidth;card.style.transition='transform .5s ease-out';card.style.transform='rotateY(0deg)';sfx(2600,.4,.4)},420)},2000)}
+function closeSeason(){clearTimeout(seaT);$('sea').hidden=true;S.seas.shift();save()}
+setInterval(showSeason,1500);
+// ---------- हर rank up पर कुछ दिनों का तोहफ़ा ----------
+const TDAYS=3,ownOf=cat=>{const[own]=GIFT[cat];return S[own]=S[own]||(cat==='h'||cat==='e'?[]:[0])};
+function rankGift(cs,from,to){const sn=(cs?S.scs:S.sbr)||1,done=S.rwd=S.rwd||{};let got=false;
+ for(let r=rankIdx(from)+1;r<=rankIdx(to);r++){const key=(cs?'c':'b')+sn+':'+r;if(done[key])continue;done[key]=1;
+  const pool=[];for(const cat in GIFT)GIFT[cat][2]().forEach((n,i)=>{if(n&&(i>0||cat==='e')&&!ownOf(cat).includes(i))pool.push([cat,i,n])});if(!pool.length)continue;
+  const[cat,i,n]=pool[Math.floor(Math.random()*pool.length)];ownOf(cat).push(i);(S.temp=S.temp||[]).push({cat,i,until:Date.now()+TDAYS*864e5});(S.gmsg=S.gmsg||[]).push('⭐ '+RANKS[r][0]+' का तोहफ़ा: '+GIFT[cat][3]+' “'+n+'” ('+TDAYS+' दिन के लिए)');got=true}
+ if(got)save()}
+function expireTemp(){if(playing||!S.temp||!S.temp.length)return;const now=Date.now(),old=S.temp.filter(x=>x.until<=now);if(!old.length)return;S.temp=S.temp.filter(x=>x.until>now);
+ for(const x of old){const[own,eq,names,label]=GIFT[x.cat];S[own]=(S[own]||[]).filter(k=>k!==x.i);if(eq&&S[eq]===x.i)S[eq]=0;toast('⌛ '+label+' “'+names()[x.i]+'” का समय पूरा हुआ')}save();upd();if(!$('shop').hidden)shop()}
+setInterval(expireTemp,30000);setTimeout(expireTemp,3000);
+// ---------- खिलाड़ी की प्रोफ़ाइल ----------
+function noteBest(){const B=S.best=S.best||{};for(const[k,p,sn]of[['br',S.rp||0,S.sbr||1],['cs',S.crp||0,S.scs||1]]){const i=rankIdx(p),b=B[k]=B[k]||{i:0,s:[]};if(i>b.i){b.i=i;b.s=[sn]}else if(i&&i===b.i&&!b.s.includes(sn))b.s.push(sn)}return B}
+const bestPub=()=>{const B=noteBest();return{br:[B.br.i,B.br.s.length],cs:[B.cs.i,B.cs.s.length]}};
+const ageText=t=>{const d=Math.max(0,Math.floor((Date.now()-t)/864e5)),y=Math.floor(d/365),m=Math.floor(d%365/30);return(y?y+' साल ':'')+(m?m+' महीने ':'')+(d%365%30)+' दिन'};
+async function showProfile(id){const me_=id===uid,b=modal(me_?'मेरी प्रोफ़ाइल':'खिलाड़ी की प्रोफ़ाइल');let u=me_?{name:S.name,lvl:level(),rp:S.rp||0,crp:S.crp||0,born:S.born,best:bestPub(),photo:S.photo,o:S.eq}:{...users[id],...online[id]};
+ b.textContent='लोड हो रहा है...';if(!me_&&db&&linked)try{u={...u,...(await db.ref('users/'+id).once('value')).val()}}catch(_){}
+ if($('md').hidden)return;b.textContent='';const el=(cls,text,par=b)=>{const d=document.createElement('div');d.className=cls;if(text!==undefined)d.textContent=text;par.appendChild(d);return d};
+ const top=el('pfh');top.appendChild(ava(u.name,u.photo,u.o));const t=el('',undefined,top);el('pfn',u.name||id,t);el('','ID: '+id+' · Level '+(u.lvl||1),t);
+ el('',u.born?'कितना पुराना: '+ageText(u.born):'कितना पुराना: पता नहीं');const y=u.born?Math.floor((Date.now()-u.born)/(365*864e5)):0;
+ el('pfo',y>=1?'🎖 पुराना खिलाड़ी (Old Player) · '+y+' साल':'Old Player का title: '+(u.born?Math.max(1,365-Math.floor((Date.now()-u.born)/864e5))+' दिन बाक़ी':'अभी नहीं'));
+ const row=el('pfr');for(const[k,label,pts]of[['br','B.R.',u.rp||0],['cs','C.S.',u.crp||0]]){const c=el('pfc',undefined,row),i=rankIdx(pts),bs=(u.best&&u.best[k])||[i,i?1:0];el('',label+' Rank',c);el('',undefined,c).innerHTML=badge(i,'big');el('pfn',RANKS[i][0],c);el('',pts+' RP',c);
+  const hi=el('pfhi',undefined,c);el('',undefined,hi).innerHTML=badge(bs[0],'mini');el('','सबसे ऊँची: '+RANKS[bs[0]][0],hi);el('',bs[1]+' बार पहुँचे',hi)}
+ if(me_){const x=document.createElement('button');x.textContent='Logout';x.onclick=logout;b.appendChild(x)}}
 function adminListen(){if(admOn)return;admOn=true;db.ref('adm/'+uid).on('value',s=>applyAdmin(s.val()),dbe);db.ref('config/season').on('value',s=>applySeason(s.val()),dbe)}
-const seen_=()=>{if(db&&S.in&&!banned){db.ref('users/'+uid).update({last:Date.now(),lvl:level(),min:Math.round(S.min)}).catch(dbe)}};
+const seen_=()=>{if(db&&S.in&&!banned){db.ref('users/'+uid).update({last:Date.now(),coins:S.coins,lvl:level(),min:Math.round(S.min)}).catch(dbe)}};
 setInterval(seen_,60000);document.addEventListener('visibilitychange',seen_);
 if(S.in)goLobby();
 
