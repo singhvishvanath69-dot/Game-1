@@ -117,7 +117,7 @@ function capGeo(r,hh){const pts=[],n=8;for(let i=0;i<=n;i++){const a=-Math.PI/2+
 // AK (assault rifle), P.S.B (sniper), DD (shotgun), S.P. (SMG)
 // ===== 3D GLB मॉडल: सोल्जर कैरेक्टर और असली बंदूकें =====
 // पहली बार अपने-आप डाउनलोड होकर लग जाते हैं; न मिलें तो पुराने (classic) मॉडल चलते हैं
-const GLB={sol:null,guns:null,busy:false,got:[0,0]},GLBF=[['sol','soldier.glb',2744064],['guns','weapons.glb',3445228]];
+const GLB={sol:null,guns:null,busy:false,got:[0,0]},GLBF=[['sol','hero.glb',2718224],['guns','weapons.glb',3445228]];
 const useSol=()=>!!GLB.sol&&!S.gch,useGun=()=>!!GLB.guns&&!S.ggn;
 function dlShow(){const e=$('dl'),need=GLBF.filter(f=>!GLB[f[0]]);if(!e)return;e.hidden=!need.length||!GLB.busy;e.textContent='⬇ 3D मॉडल डाउनलोड हो रहे हैं '+Math.round((GLB.got[0]+GLB.got[1])*50)+'%'}
 function loadGLB(){if(typeof THREE.GLTFLoader!=='function'||GLB.busy||GLBF.every(f=>GLB[f[0]]))return;GLB.busy=true;const L=new THREE.GLTFLoader();let left=0,failed=false;
@@ -135,7 +135,7 @@ function glbGun(i){const key=GUNMAP[i];if(!useGun()||!key)return null;let src;GL
  const g=new THREE.Group(),m=new THREE.Mesh(src.geometry,mt);m.scale.set(GUNK,GUNK,GUNK);m.rotation.y=Math.PI/2;m.position.z=GUNZ[i];g.add(m);
  if(!src.geometry.boundingBox)src.geometry.computeBoundingBox();const mz=new THREE.Object3D();mz.position.set(0,.02,GUNZ[i]-src.geometry.boundingBox.min.x*GUNK);g.add(mz);g.userData.mz=mz;return g}
 
-// ---- सोल्जर: पुराना ढाँचा (hitbox + हरकत) वही, ऊपर से GLB शरीर जो उसकी नक़ल करता है ----
+// ---- 3D कैरेक्टर: पुराना ढाँचा (hitbox + हरकत) वही, ऊपर से GLB शरीर जो उसकी नक़ल करता है ----
 const wpos=o=>o.getWorldPosition(new THREE.Vector3());
 function solClone(src){const c=src.clone(true),a=[],b=[];src.traverse(o=>a.push(o));c.traverse(o=>b.push(o));const map=new Map(a.map((o,i)=>[o,b[i]]));
  a.forEach((o,i)=>{if(o.isSkinnedMesh){const m=b[i];m.bind(new THREE.Skeleton(o.skeleton.bones.map(x=>map.get(x)),o.skeleton.boneInverses),new THREE.Matrix4());m.frustumCulled=false}});return c}
@@ -448,7 +448,7 @@ function backGun(g,i){if(g.backI===i)return;if(g.back)g.remove(g.back);g.back=nu
  const h=new THREE.Group(),m=mkGun(i);m.rotation.x=-Math.PI/2;h.add(m);h.position.set(0,1.22,-.25);h.rotation.z=.65;g.add(h);g.back=h}
 function poseArms(p,g,ax,dt){const other=(p.guns||[]).find(k=>k<NG&&k!==p.gun);
  if(p.emote){g.gun.visible=false;backGun(g,p.gun);g.armR.rotation.set(ax,0,-.25);g.armL.rotation.set(ax,0,.25);g.armR.el.rotation.set(-.3,0,0);g.armL.el.rotation.set(-.3,0,0);return}
- backGun(g,other===undefined?-1:other);const run=Math.min(1,p.sp/4),bob=Math.abs(Math.sin(p.t))*.035*run;
+ backGun(g,other!==undefined?other:g.sol&&p.gun<NG?p.gun:-1);const run=Math.min(1,p.sp/4),bob=Math.abs(Math.sin(p.t))*.035*run;
  holdGun(g,p.gun,bob,(p.reload>0?.7:0)-(p.recoil?.09:0)+(p.sp>8?.22:0));g.torso.rotation.y=0;
  if(p.punchA>0){p.punchA=Math.max(0,p.punchA-dt);const k=Math.sin((1-p.punchA/.4)*Math.PI);
   if(p.gun===11||p.gun===12){const u=1-p.punchA/.4,x=-.42+.62*u,y=1.62-.62*u,z=.2+.42*k;g.gun.position.set(x,y,z);g.gun.rotation.set(-.9+1.5*u,.7-1.4*u,0);reach(g.armL,x,y,z-.02);g.torso.rotation.y=.5-u}
@@ -888,7 +888,7 @@ function shop(){const w=$('items');w.innerHTML='';const c=S.cat||'out';$('shopco
  const pick=(t)=>{TRY=t;paintPrev();shop()};
  const item=(key,name,list,i,cost,active,use,look,col)=>{const has=list.includes(i),sel=TRY&&TRY.key===key+i;btn(name+(has?(active?' ✔':''):' Ⓟ'+cost),()=>pick(Object.assign({key:key+i,name,list,i,cost,use,active},look)),(sel?'sel ':'')+(active?'on':''),col)};
  const free=(name,set,on,col)=>btn(name,()=>{set();TRY=null;upd();paintPrev();shop()},on?'on':'',col);
- if(c==='out'){sec('कैरेक्टर मॉडल');free('🪖 Soldier 3D',()=>S.gch=0,!S.gch);free('👤 Classic',()=>S.gch=1,!!S.gch);sec('बंदूक मॉडल');free('🔫 3D बंदूकें',()=>{S.ggn=0;PICS=null},!S.ggn);free('Classic',()=>{S.ggn=1;PICS=null},!!S.ggn);sec('ऊपर के कपड़े (Classic कैरेक्टर पर)');OUT.forEach((o,i)=>item('o',o[2],S.own,i,o[3],S.eq===i,()=>{S.eq=i;S.gch=1},{look:{o:i}},o[0]));sec('नीचे के कपड़े');PANT.forEach((p,i)=>item('p',PNAMES[i],S.pown,i,1500,S.pn===i,()=>{S.pn=i;S.gch=1},{look:{pn:i}},p));
+ if(c==='out'){sec('कैरेक्टर मॉडल');free('🧔 3D Man',()=>S.gch=0,!S.gch);free('👤 Classic',()=>S.gch=1,!!S.gch);sec('बंदूक मॉडल');free('🔫 3D बंदूकें',()=>{S.ggn=0;PICS=null},!S.ggn);free('Classic',()=>{S.ggn=1;PICS=null},!!S.ggn);sec('ऊपर के कपड़े (Classic कैरेक्टर पर)');OUT.forEach((o,i)=>item('o',o[2],S.own,i,o[3],S.eq===i,()=>{S.eq=i;S.gch=1},{look:{o:i}},o[0]));sec('नीचे के कपड़े');PANT.forEach((p,i)=>item('p',PNAMES[i],S.pown,i,1500,S.pn===i,()=>{S.pn=i;S.gch=1},{look:{pn:i}},p));
    sec('Style (free)');CLOTH.forEach((n,i)=>free(n,()=>S.cl=i,S.cl===i));sec('बाल (free)');HAIRS.forEach((h,i)=>free(h,()=>S.hs=i,S.hs===i));HCOL.forEach((x,i)=>free('●●',()=>S.hc=i,S.hc===i,x))}
  else if(c==='gloo'){sec('Gloo Wall Skins');GLC.forEach((x,i)=>item('g',GNAMES[i],S.gown,i,2500,(S.gc||0)===i,()=>S.gc=i,{gloo:i,info:GSKILL[i]},x))}
  else if(c==='char'){sec('Characters (Skills)');CHARS.forEach((h,i)=>{if(i)item('h',h[1]+' '+h[0]+' · '+h[2],S.chars,i,10000,S.ch===i,()=>S.ch=i,{info:h[3]+(h[4]?' ('+h[4]+'s)':'')})})}
@@ -906,29 +906,30 @@ function flipRank(){S.showRank=S.showRank==='cs'?'br':'cs';save();bigRank()}
 const AD={banner:'bb590076f5633ff07d0ff33fe5b3ae4b',big:'4754dd1a282721a1979ab9139c7a35da',host:'https://bauval.org/22/',smartlink:'https://araplhn.org/4/acb43fd8720e1a807ea43ae0d7f3ee5d',
  sameOrigin:true}; // false करने पर ad code गेम के data से दूर रहता है, पर तब Adsterra के ad अक्सर खाली रहते हैं
 const noAds=()=>!!(S.noAds||S.admNoAds);
+const noMatchAds=()=>noAds()||!!S.admNoM,noLobbyAds=()=>noAds()||!!S.admNoL; // admin: मैच और लॉबी के ads अलग-अलग
 function adBanner(box,key=AD.banner,w=320,h=50){if(!box||noAds()||navigator.onLine===false)return;box.innerHTML='';const f=document.createElement('iframe');
  f.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms'+(AD.sameOrigin?' allow-same-origin':''));
  f.width=w;f.height=h;f.scrolling='no';f.title='Advertisement';
  f.srcdoc='<html><body style="margin:0;overflow:hidden"><script>atOptions='+JSON.stringify({key,format:'iframe',height:h,width:w,params:{}})+';<\/script><script data-cfasync="false" src="'+AD.host+key+'"><\/script></body></html>';box.appendChild(f);return f}
-const adLobby=(fresh)=>{const b=$('adlobby');if(b&&(fresh||!b.firstChild))adBanner(b)};
+const adLobby=(fresh)=>{const b=$('adlobby');if(b&&!noLobbyAds()&&(fresh||!b.firstChild))adBanner(b)};
 // मैच ख़त्म होते ही फुल स्क्रीन ad (728x90), दिखने के 3 सेकंड बाद अपने-आप बंद
-function endAd(){if(noAds()||navigator.onLine===false)return;const box=$('inadbox'),el=$('inad');let left=3,started=false;el.hidden=false;clearInterval(endAd.id);clearTimeout(endAd.wait);
+function endAd(){if(noMatchAds()||navigator.onLine===false)return;const box=$('inadbox'),el=$('inad');let left=3,started=false;el.hidden=false;clearInterval(endAd.id);clearTimeout(endAd.wait);
  const k=Math.min(1,(innerWidth-8)/728);box.style.width=728*k+'px';box.style.height=90*k+'px';
  const f=adBanner(box,AD.big,728,90);f.style.transform='scale('+k+')';f.style.transformOrigin='top left';f.style.maxWidth='none';
  const tick=()=>$('inadt').textContent=left+' सेकंड में बंद होगा';tick();
  const start=()=>{if(started||f.parentNode!==box)return;started=true;clearTimeout(endAd.wait);endAd.id=setInterval(()=>{left--;tick();if(left<=0){clearInterval(endAd.id);el.hidden=true;box.innerHTML='';adLobby(true)}},1000)};
  f.onload=start;endAd.wait=setTimeout(start,3000)} // ad धीरे आए तो भी ज़्यादा से ज़्यादा 3 सेकंड इंतज़ार
 // मैच के दौरान ऊपर बैनर (सेटिंग से चालू): score/timer उसके बगल में रहता है
-function matchAd(){const on=playing&&!!S.madS&&!noAds()&&navigator.onLine!==false,b=$('madb');$('hud').classList.toggle('ad',on);b.hidden=!on;if(!on){$('madbox').innerHTML='';$('tb').style.transform='';return}if(!$('madbox').firstChild)adBanner($('madbox'));fitAd()}
+function matchAd(){const on=playing&&!!S.madS&&!noMatchAds()&&navigator.onLine!==false,b=$('madb');$('hud').classList.toggle('ad',on);b.hidden=!on;if(!on){$('madbox').innerHTML='';$('tb').style.transform='';return}if(!$('madbox').firstChild)adBanner($('madbox'));fitAd()}
 function fitAd(){if(!$('hud').classList.contains('ad'))return;const W=$('hud').clientWidth||innerWidth,H=$('hud').clientHeight||innerHeight,x=H*.39+4,avail=W*.805-x-8,tw=$('tb').offsetWidth||260,k=Math.max(.55,Math.min(1,avail/(328+tw)));
  $('madb').style.left=x+'px';$('madb').style.transform='scale('+k+')';$('tb').style.transform='scale('+k+')';$('tb').style.left=(x+328*k+4)+'px'}
 const adOff=()=>{$('adlobby').innerHTML='';document.querySelectorAll('.adres').forEach(x=>x.remove())};
-function adResult(){const r=$('rep');r.querySelector('.adres')?.remove();const d=document.createElement('div');d.className='adslot adres';r.appendChild(d);adBanner(d)}
+function adResult(){if(noMatchAds())return;const r=$('rep');r.querySelector('.adres')?.remove();const d=document.createElement('div');d.className='adslot adres';r.appendChild(d);adBanner(d)}
 // कोड डालकर इस खिलाड़ी के ads हमेशा के लिए बंद
-function adUI(){const off=noAds();$('madl').hidden=off;$('madc').checked=!!S.madS;$('spon').hidden=off;$('adcode').hidden=off;$('adoff').hidden=!off;$('adc').value=''}
+function adUI(){const off=noAds();$('madl').hidden=noMatchAds();$('madc').checked=!!S.madS;$('spon').hidden=noLobbyAds();$('adcode').hidden=off;$('adoff').hidden=!off;$('adc').value=''}
 function adBack(){S.noAds=false;save();adUI();if(!noAds()&&!playing)adLobby();toast(noAds()?'Admin ने ads बंद रखे हैं':'Ads चालू हो गए')}
 function adCode(){const v=$('adc').value.trim();if([...v].reduce((a,ch)=>(a*31+ch.charCodeAt(0))|0,7)!==-898174329){$('adc').value='';return toast('गलत कोड')}S.noAds=true;save();adOff();adUI();toast('Ads बंद हो गए ✔')}
-if(noAds())$('spon').hidden=true;
+if(noLobbyAds())$('spon').hidden=true;
 // एक ही रंग के छोटे टुकड़े जोड़कर एक बनाना: GPU को कम काम
 function mergeKids(par){const by=new Map();for(const o of par.children){if(!o.isMesh||o.name||o.children.length)continue;let l=by.get(o.material);if(!l)by.set(o.material,l=[]);l.push(o)}
  for(const[mt,l]of by){if(l.length<2)continue;const P=[],N=[];for(const o of l){o.updateMatrix();const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(o.matrix);const p=q.attributes.position.array,n=q.attributes.normal.array;for(let i=0;i<p.length;i++){P.push(p[i]);N.push(n[i])}par.remove(o)}
@@ -1148,7 +1149,10 @@ function showGift(){if(playing||!S.gmsg||!S.gmsg.length||!$('gift').hidden||!$('
 function giftOk(){S.gmsg=[];save();$('gift').hidden=true}
 setInterval(showGift,2000);
 function applyAdmin(a){a=a||{};applyGifts(a.gift);
- if(!!a.noads!==!!S.admNoAds){S.admNoAds=!!a.noads;save();adUI();if(noAds())adOff();else if(!playing)adLobby()}
+ if(!!a.noads!==!!S.admNoAds||!!a.nomatch!==!!S.admNoM||!!a.nolobby!==!!S.admNoL){S.admNoAds=!!a.noads;S.admNoM=!!a.nomatch;S.admNoL=!!a.nolobby;save();adUI();
+  if(noLobbyAds())$('adlobby').innerHTML='';else if(!playing)adLobby();
+  if(noMatchAds()){document.querySelectorAll('.adres').forEach(x=>x.remove());clearInterval(endAd.id);clearTimeout(endAd.wait);$('inad').hidden=true;$('inadbox').innerHTML=''}
+  if(playing)matchAd()}
 banned=!!a.ban;$('ban').hidden=!banned;if(banned){mmStop&&mmStop();if(playing)toLobby()}
  if(a.del&&a.del>(S.delTs||0)){banned=true;db.ref('users/'+uid).remove().catch(dbe);db.ref('online/'+uid).remove().catch(dbe);localStorage.removeItem('psb');return location.reload()}
  const s=a.set;if(s&&s.ts>(S.admTs||0)){if(typeof s.rp==='number')S.rp=Math.max(0,s.rp);if(typeof s.crp==='number')S.crp=Math.max(0,s.crp);if(typeof s.min==='number')S.min=Math.max(0,s.min);S.admTs=s.ts;save();refresh();toast('Admin ने आपका rank/level बदला है')}}
