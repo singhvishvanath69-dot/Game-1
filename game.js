@@ -367,7 +367,7 @@ let LOGO;
 function glooLogo(m,R0){const im=$('glogo'),low=.5-((m.geometry.parameters||{}).height||3)/2,len=1/R0,hh=((im.naturalHeight/im.naturalWidth)||.87); // छोटा logo, ताकि skin का डिज़ाइन दिखे
 
  if(!LOGO){const L=new THREE.TextureLoader(),a=L.load(im.src),b=L.load(im.src);a.encoding=b.encoding=THREE.sRGBEncoding;b.wrapS=THREE.RepeatWrapping;b.repeat.x=-1;LOGO=[a,b]}
- [[R0+.74,LOGO[0],THREE.FrontSide],[R0-.74,LOGO[1],THREE.BackSide]].forEach(([rad,map,side])=>m.add(new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,hh,14,1,true,-len/2,len),new THREE.MeshBasicMaterial({map,side,transparent:true}))));m.children.slice(-2).forEach(k=>k.position.y=low)}
+ [[R0+.86,LOGO[0],THREE.FrontSide],[R0-.86,LOGO[1],THREE.BackSide]].forEach(([rad,map,side])=>m.add(new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,hh,14,1,true,-len/2,len),new THREE.MeshBasicMaterial({map,side,transparent:true}))));m.children.slice(-2).forEach(k=>k.position.y=low)}
 function mkGloo(x,z,r,y,col){const R0=3,i=Math.max(0,GLC.indexOf(col)),{len,h}=gSize(i),m=glooMesh(i);
  m.position.set(x-R0*Math.sin(r),y+h/2,z-R0*Math.cos(r));m.rotation.y=r;sc.add(m);glooLogo(m,R0);const a={x,z,w:2*R0*Math.sin(len/2)+.6,d:1.2,r,h:y+h,m,gl:1,sk:i,ga:.83+(len-1.5)/2,hp:gHP(i),life:gLife(i),t:performance.now()};m.userData.gl=a;obs.push(a);wallM.push(m);return a}
 function breakGloo(a){sc.remove(a.m);obs.splice(obs.indexOf(a),1);wallM.splice(wallM.indexOf(a.m),1)}
@@ -929,7 +929,9 @@ function gArt(i){const[c1,c2,c3,pat,top,ic]=GTEX[i],W=384,H=256,cv=document.crea
   harlequin:()=>grid(60,68,(a,b,j)=>{x.fillStyle=['#e02050','#22c8b8','#ffd23f','#8a40d0'][(j+Math.round((a+60)/60))%4];poly([[a,b-34],[a+30,b],[a,b+34],[a-30,b]])})};
  x.save();P[pat]();x.restore();
  if(ic){x.fillStyle='rgba(0,0,0,.5)';x.beginPath();x.arc(W/2,H*.47,62,0,7);x.fill();x.lineWidth=7;x.strokeStyle='#fff';x.stroke();x.font='76px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText(ic,W/2,H*.48)}
- x.lineWidth=14;x.strokeStyle=c3;x.strokeRect(0,0,W,H);
+ const sh=x.createLinearGradient(0,0,W,H);[[0,'#fff0'],[.3,'#fff0'],[.4,'#ffffff55'],[.5,'#fff0'],[1,'#fff0']].forEach(q=>sh.addColorStop(q[0],q[1]));x.fillStyle=sh;x.fillRect(0,0,W,H); // तिरछी चमक
+ const vg=x.createLinearGradient(0,H*.6,0,H);vg.addColorStop(0,'#0000');vg.addColorStop(1,'#0007');x.fillStyle=vg;x.fillRect(0,0,W,H); // नीचे गहराई
+ x.lineWidth=18;x.strokeStyle=c3;x.strokeRect(0,0,W,H);x.lineWidth=5;x.strokeStyle='#0008';x.strokeRect(12,12,W-24,H-24);x.lineWidth=3;x.strokeStyle='#fff9';x.strokeRect(17,17,W-34,H-34); // उभरा फ़्रेम
  // ऊपर का आकार (बाकी हिस्सा काट देना)
  const T=38,edge={spike:a=>a%48<24?T*(1-(a%48)/24):T*((a%48)/24-1),tongue:a=>T*Math.abs(Math.sin(a/26)),battlement:a=>(a%64<32?0:T*.8),dome:a=>T*1.3*Math.pow((a-W/2)/(W/2),2),round:a=>T*.6*(1-Math.abs(Math.sin(a/20))),wave:a=>T*.45*(1+Math.sin(a/24)),
   jag:a=>[0,30,10,38,4,26,14,34][Math.floor(a/24)%8],steps:a=>Math.min(3,Math.floor(Math.abs(a-W/2)/48))*13,drip:a=>a%56<30?0:T*Math.sin((a%56-30)/26*3.14),crown:a=>{const q=(a%96)/96;return T*Math.min(1,Math.abs(q-.5)*2.6)},flat:()=>0}[top];
@@ -937,15 +939,17 @@ function gArt(i){const[c1,c2,c3,pat,top,ic]=GTEX[i],W=384,H=256,cv=document.crea
  if(top!=='flat'){x.lineWidth=6;x.strokeStyle=c3;x.beginPath();for(let a=0;a<=W;a+=2)x[a?'lineTo':'moveTo'](a,edge(a)+3);x.stroke()}
  return cv}
 function gTex(i){if(!GTC[i]){const t=new THREE.CanvasTexture(gArt(i));t.encoding=THREE.sRGBEncoding;t.anisotropy=4;GTC[i]=t}return GTC[i]}
-function glooMesh(i){const col=GLC[i],{len,h}=gSize(i),R0=3;
+function glooMesh(i){const col=GLC[i],{len,h}=gSize(i),R0=3,T=.32; // T = आधी मोटाई
  const look={0:[.78,.1,.05,0x2a7fb8],1:[1,.1,.6,0x7a1c00],2:[.9,.2,.25,0x063d1e],3:[.95,.3,.1,0x4a0608],4:[.95,.2,.3,0x12062e],5:[1,.9,.25,0x4a3500],7:[.6,0,.9,0],11:[1,0,.9,0x1a0500],14:[1,.85,.35,0x1a0c00],17:[.9,.2,.4,0x6b5a00],19:[1,.95,.05,0],22:[.85,.2,.2,0x2a6fb0],23:[1,.6,.35,0],24:[1,.85,.3,0x1c1200],26:[1,.8,.3,0],28:[.8,.2,.1,0x2a6fb0]}[i]||[.95,.1,.5,0];
  const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:o.r??.4,metalness:o.m??.1,emissive:o.e??0,flatShading:true,transparent:o.o!==undefined,opacity:o.o??1});
- const skin=gTex(i),m=new THREE.Mesh(new THREE.CylinderGeometry(R0,R0,h,24,1,true,-len/2,len),new THREE.MeshStandardMaterial({color:0xffffff,map:skin,emissive:0x666666,emissiveMap:skin,side:THREE.DoubleSide,alphaTest:.4,metalness:.05,roughness:.6}));
+ const skin=gTex(i),face=new THREE.MeshStandardMaterial({color:0xffffff,map:skin,emissive:0x666666,emissiveMap:skin,side:THREE.DoubleSide,alphaTest:.4,metalness:.05,roughness:.6}),shell=r=>new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,24,1,true,-len/2,len),face),m=shell(R0+T);m.add(shell(R0-T));let fat=false;
  // हिस्सा जोड़ना: t = चाप पर कोण, y = ज़मीन से ऊँचाई, d = सतह से बाहर/अंदर
- const put=(geo,mt,t,y,d=0,s=[1,1,1],rz=0,rx=0)=>{const o=new THREE.Mesh(geo,mt);o.position.set((R0+d)*Math.sin(t),y-h/2,(R0+d)*Math.cos(t));o.rotation.set(rx,t,rz);o.scale.set(...s);m.add(o);return o};
+ const put=(geo,mt,t,y,d=0,s=[1,1,1],rz=0,rx=0)=>{if(fat){if(d)d+=Math.sign(d)*(T-.12);else s=[s[0],s[1],geo===box?s[2]+2*T:s[2]+T]} // सजावट मोटी दीवार के बाहर दिखे
+  const o=new THREE.Mesh(geo,mt);o.position.set((R0+d)*Math.sin(t),y-h/2,(R0+d)*Math.cos(t));o.rotation.set(rx,t,rz);o.scale.set(...s);m.add(o);return o};
  const at=k=>-len/2+len*((k%1+1)%1),both=(f)=>[.14,-.14].forEach(f),row=(n,f)=>{for(let k=0;k<n;k++)f(at((k+.5)/n),k)};
  const ball=new THREE.SphereGeometry(1,8,6),box=new THREE.BoxGeometry(1,1,1),cone=new THREE.ConeGeometry(1,1,6),gem=new THREE.OctahedronGeometry(1),rock=new THREE.DodecahedronGeometry(1),ring=new THREE.TorusGeometry(1,.16,6,16),half=new THREE.TorusGeometry(1,.2,6,12,Math.PI),cyl=new THREE.CylinderGeometry(1,1,1,10);
  const flower=(t,y,d,c,cc,s)=>{for(let p=0;p<5;p++){const a=p*Math.PI*.4;put(ball,c,t+Math.cos(a)*s*.33,y+Math.sin(a)*s,d,[s*.75,s*.75,s*.25])}put(ball,cc,t,y,d*1.4,[s*.55,s*.55,s*.4])};
+ glooFrame(i,{M,put,box,gem,ball,h,len,R0,T});fat=true;
  if(i===0){const a=M(0xdff6ff,{o:.9,e:0x225577,r:.1}),b=M(0x8fdcff,{o:.85,e:0x114466});row(9,(t,k)=>{put(cone,a,t,h-.1+(k%3)*.12,0,[.2,.9+(k%2)*.4,.2]);put(cone,b,t,h-.55,0,[.12,.7,.12],Math.PI)});row(5,(t,k)=>put(gem,a,t,.45+(k%2)*.3,0,[.38,.65,.38],(k-2)*.2))}
  else if(i===1){const a=M(0xffb300,{e:0xff6a00}),b=M(0xffee55,{e:0xffc400}),c=M(0xff3b00,{e:0xcc2200});row(10,(t,k)=>{put(cone,c,t,h+.2+(k%3)*.18,0,[.3,.9+(k%3)*.3,.3]);put(cone,a,t,.55,0,[.3,1.1+(k%2)*.4,.3]);if(k%2)both(d=>put(cone,b,t,1.5+(k%3)*.25,d,[.18,.55,.12]))})}
  else if(i===2||i===3){const a=M(col,{m:.5,r:.1,e:i===2?0x0a5c2c:0x6e0a10}),b=M(i===2?0xc9ffe0:0xffc2c7,{m:.4,r:.05,e:i===2?0x2a8c55:0x99333b});row(4,(t,k)=>both(d=>put(gem,a,t,1+(k%2)*.8,d,i===2?[.4,.7,.2]:[.5,.5,.22])));row(8,(t,k)=>put(gem,b,t,h+.05,0,[.2,.3+(k%2)*.15,.2]));if(i===3)row(5,t=>both(d=>put(gem,b,t,.35,d,[.18,.18,.14])))}
@@ -967,6 +971,14 @@ function glooMesh(i){const col=GLC[i],{len,h}=gSize(i),R0=3;
  else if(i===19){const o=M(0x0b0912,{m:.95,r:.05}),e=M(0x7c4dff,{e:0x4a148c});row(8,(t,k)=>{put(gem,o,t,h+.25+(k%3)*.15,0,[.26,.85,.26],(k%2?.2:-.2));put(gem,o,t,.5,0,[.45,.65,.36])});row(4,(t,k)=>both(d=>put(box,e,t,1.7,d*.6,[.04,1.3,.04],k%2?.5:-.5)))}
  if(i>=20)bigSkin(i,{m,M,put,both,row,ball,box,cone,gem,rock,ring,half,cyl,h,len});
  mergeKids(m);return m}
+// हर gloo का मज़बूत ढाँचा: नीचे चबूतरा, ऊपर पट्टी, दोनों सिरों पर खंभे और चमकती लाइनें
+function glooFrame(i,{M,put,box,gem,ball,h,len,R0,T}){const[c1,c2,c3]=GTEX[i],dark=M(new THREE.Color(c2).multiplyScalar(.6),{m:.55,r:.35}),trim=M(c1,{m:.6,r:.28}),glow=M(c3,{r:.2,e:new THREE.Color(c3).multiplyScalar(.7)}),
+ cap=h*.8,n=12,w=R0*len/n*1.12,W=2*T;
+ for(let k=0;k<n;k++){const t=-len/2+len*(k+.5)/n;
+  put(box,dark,t,.17,0,[w,.34,W+.24]);put(box,glow,t,.37,0,[w,.06,W+.2]); // चबूतरा
+  put(box,trim,t,cap,0,[w,.18,W+.12]);put(box,glow,t,cap+.12,0,[w,.06,W*.45])} // ऊपर की पट्टी
+ [-len/2,len/2].forEach(t=>{put(box,dark,t,cap/2,0,[.3,cap,W+.2]);put(box,trim,t,cap+.1,0,[.4,.22,W+.3]);put(gem,glow,t,cap+.48,0,[.2,.32,.2]);
+  [T+.12,-T-.12].forEach(d=>{put(box,glow,t,cap/2,d,[.06,cap*.72,.04]);[.62,cap-.28].forEach(y=>put(ball,trim,t,y,d,[.09,.09,.07]))})})}
 // बीच में बड़ा चेहरा/निशान, दोनों तरफ़; मोटाई बाकी दीवारों जितनी
 function bigSkin(i,T){const{m,M,put,both,row,ball,box,cone,gem,rock,ring,half,cyl,h,len}=T,lr=f=>[-1,1].forEach(f);
  // चेहरा चौड़ाई-ऊँचाई में बड़ा, गहराई (मोटाई) वही
