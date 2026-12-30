@@ -248,3 +248,4 @@ html,body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none}
 #md .pfr{line-height:1.25}#md .pfh,#md .pfo{line-height:1.3}.pfh div{line-height:1.3}.pfc .rb{width:11vh;height:11vh}.pfc .pfhi .rb{width:8vh;height:8vh}#md .card:has(.pfr) h3{margin:0}#md .card:has(.pfr) button{margin:3px;line-height:1.2}
 #inadbox{display:block;line-height:0;overflow:hidden}
 #inadbox iframe{border:0;display:block}
+#dl{position:absolute;left:50%;transform:translateX(-50%);bottom:2px;z-index:13;background:#000c;color:#ffd36b;border:1px solid #d9a441;border-radius:8px;padding:2px 12px;font-size:12px;white-space:nowrap;pointer-events:none}#dl[hidden]{display:none}
